@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Prompt Reference System - HCI Prototype</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f0; }
+    
+    .container { height: 100vh; display: flex; }
+    
+    /* Sidebar */
+    .sidebar { width: 280px; min-width: 280px; background: #f5f5f0; display: flex; flex-direction: column; padding: 12px 0; }
+    .logo { padding: 8px 16px 16px; font-size: 18px; font-weight: 500; color: #1a1a1a; font-family: 'Times New Roman', Georgia, serif; }
+    
+    .sidebar-actions { padding: 0 12px; margin-bottom: 16px; }
+    .sidebar-btn { width: 100%; padding: 8px 12px; background: transparent; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; color: #1a1a1a; display: flex; align-items: center; gap: 10px; text-align: left; }
+    .sidebar-btn:hover { background: rgba(0,0,0,0.05); }
+    .sidebar-btn-icon { font-size: 16px; color: #666; width: 20px; text-align: center; }
+    
+    .sidebar-nav { padding: 0 12px; margin-bottom: 12px; border-top: 1px solid #e0e0d8; padding-top: 12px; }
+    .nav-item { padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; color: #1a1a1a; display: flex; align-items: center; gap: 10px; }
+    .nav-item:hover { background: rgba(0,0,0,0.05); }
+    .nav-item.active { background: rgba(0,0,0,0.08); }
+    .nav-icon { font-size: 14px; color: #666; width: 20px; text-align: center; }
+    
+    .filter-section { padding: 0 12px 8px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .filter-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; padding-left: 2px; display: flex; align-items: center; gap: 4px; }
+    .filter-btn { padding: 4px 8px; border: 1px solid #d0d0c8; border-radius: 14px; background: #fff; color: #555; font-size: 11px; cursor: pointer; }
+    .filter-btn:hover { border-color: #999; }
+    .filter-btn.active { border-color: #c96442; background: #fef5f2; color: #c96442; }
+    
+    .sidebar-section { margin-bottom: 4px; }
+    .section-header { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px 6px; }
+    
+    .chat-item { padding: 10px 14px; border-radius: 6px; cursor: pointer; margin: 0 8px 2px; }
+    .chat-item:hover { background: rgba(0,0,0,0.05); }
+    .chat-item-header { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .chat-item-title { font-size: 14px; color: #1a1a1a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .chat-item-tag { font-size: 9px; padding: 2px 5px; border-radius: 3px; flex-shrink: 0; cursor: pointer; }
+    .chat-item-tag.cooking { background: #fef3c7; color: #92400e; }
+    .chat-item-tag.travel { background: #dbeafe; color: #1e40af; }
+    .chat-item-tag.coding { background: #e0f0ff; color: #0066cc; }
+    .chat-item-tag.writing { background: #fce7f3; color: #be185d; }
+    .chat-item-tag.shopping { background: #fff7ed; color: #c2410c; }
+    .chat-item-preview { font-size: 12px; color: #777; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px; }
+    .chat-item-date { font-size: 11px; color: #999; }
+    
+    .tag-dropdown { display: none; position: fixed; background: #fff; border: 1px solid #e0e0d8; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 200; min-width: 160px; padding: 6px 0; }
+    .tag-dropdown.show { display: block; }
+    .tag-dropdown-header { font-size: 10px; color: #888; padding: 4px 12px 6px; border-bottom: 1px solid #eee; margin-bottom: 4px; }
+    .tag-option { padding: 6px 12px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+    .tag-option:hover { background: #f5f5f0; }
+    .tag-option.create-new { border-top: 1px solid #eee; margin-top: 4px; padding-top: 8px; color: #c96442; }
+    
+    .create-tag-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); z-index: 201; padding: 20px; width: 300px; }
+    .create-tag-modal.show { display: block; }
+    .create-tag-title { font-size: 16px; font-weight: 500; margin-bottom: 16px; }
+    .create-tag-input { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; margin-bottom: 12px; outline: none; }
+    .create-tag-input:focus { border-color: #c96442; }
+    .create-tag-emoji { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .emoji-option { padding: 8px; border: 1px solid #eee; border-radius: 6px; cursor: pointer; font-size: 18px; }
+    .emoji-option:hover { background: #f5f5f0; }
+    .emoji-option.selected { border-color: #c96442; background: #fef5f2; }
+    .create-tag-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .create-tag-btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .create-tag-btn.cancel { background: #fff; border: 1px solid #ddd; color: #666; }
+    .create-tag-btn.create { background: #c96442; border: none; color: #fff; }
+    
+    .sidebar-scroll { flex: 1; overflow-y: auto; }
+    
+    .main-content { flex: 1; display: flex; flex-direction: column; background: #fff; border-left: 1px solid #e0e0d8; position: relative; }
+    
+    .chat-header { padding: 16px 24px; border-bottom: 1px solid #eee; display: none; }
+    .chat-header.show { display: block; }
+    .chat-header-title { font-size: 16px; font-weight: 500; color: #1a1a1a; }
+    
+    .messages-area { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; position: relative; }
+    
+    .messages-blur { display: none; position: absolute; inset: 0; background: rgba(255,255,255,0.7); backdrop-filter: blur(2px); z-index: 5; }
+    .messages-blur.show { display: block; }
+    
+    .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 600px; margin: 0 auto; width: 100%; position: relative; z-index: 1; }
+    .empty-logo { width: 48px; height: 48px; background: linear-gradient(135deg, #d97757 0%, #c96442 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; color: white; font-size: 20px; font-weight: 500; }
+    .empty-title { font-size: 20px; font-weight: 400; color: #1a1a1a; margin-bottom: 8px; }
+    .empty-subtitle { font-size: 14px; color: #666; margin-bottom: 24px; }
+    
+    .discovery-section { width: 100%; }
+    .discovery-header { font-size: 12px; color: #888; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .discovery-cards { display: flex; flex-direction: column; gap: 10px; }
+    .discovery-card { background: #fafaf8; border: 1px solid #e8e8e0; border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: all 0.15s; }
+    .discovery-card:hover { border-color: #c96442; background: #fef9f7; }
+    .discovery-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .discovery-card-tag { font-size: 10px; padding: 3px 8px; border-radius: 4px; }
+    .discovery-card-tag.cooking { background: #fef3c7; color: #92400e; }
+    .discovery-card-tag.travel { background: #dbeafe; color: #1e40af; }
+    .discovery-card-tag.writing { background: #fce7f3; color: #be185d; }
+    .discovery-card-source { font-size: 11px; color: #999; }
+    .discovery-card-prompt { font-size: 14px; color: #1a1a1a; line-height: 1.4; margin-bottom: 8px; }
+    .discovery-card-prompt .placeholder { background: #e0f0ff; color: #0066cc; padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+    .discovery-card-response { font-size: 13px; color: #666; line-height: 1.4; padding: 10px 12px; background: #fff; border-radius: 6px; border-left: 3px solid #e0e0d8; }
+    
+    .messages-container { display: none; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
+    .messages-container.show { display: flex; }
+    .message { display: flex; }
+    .message.user { justify-content: flex-end; }
+    .message-bubble { max-width: 70%; padding: 14px 18px; border-radius: 18px; font-size: 15px; line-height: 1.5; position: relative; }
+    .message.user .message-bubble { background: #f5f5f0; color: #1a1a1a; border-bottom-right-radius: 4px; }
+    .message.assistant .message-bubble { background: transparent; color: #1a1a1a; padding-left: 0; }
+    .save-prompt-btn { position: absolute; top: -8px; right: -8px; padding: 4px 8px; background: #fff; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 11px; color: #666; box-shadow: 0 1px 3px rgba(0,0,0,0.1); opacity: 0; transition: opacity 0.15s; }
+    .message:hover .save-prompt-btn { opacity: 1; }
+    
+    .input-area { padding: 16px 24px 24px; position: relative; z-index: 10; background: #fff; }
+    
+    .inline-suggestions { display: none; position: absolute; bottom: 100%; left: 24px; right: 24px; background: #fff; border: 1px solid #e0e0d8; border-radius: 12px; box-shadow: 0 -4px 20px rgba(0,0,0,0.1); margin-bottom: 8px; overflow: hidden; }
+    .inline-suggestions.show { display: block; }
+    .inline-header { padding: 10px 14px; background: #fafaf8; border-bottom: 1px solid #e0e0d8; display: flex; justify-content: space-between; align-items: center; }
+    .inline-header-text { font-size: 12px; color: #666; }
+    .inline-header-text strong { color: #1a1a1a; }
+    .inline-hint { font-size: 11px; color: #999; background: #f0f0e8; padding: 3px 8px; border-radius: 4px; }
+    .inline-list { max-height: 280px; overflow-y: auto; }
+    
+    .inline-item { padding: 12px 14px; cursor: pointer; display: flex; align-items: center; gap: 12px; border-left: 3px solid transparent; }
+    .inline-item:hover { background: #fafaf8; }
+    .inline-item.selected { background: #fef5f2; border-left-color: #c96442; }
+    .inline-item-content { flex: 1; min-width: 0; }
+    .inline-item-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .inline-item-label { font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: 500; }
+    .inline-item-label.saved { background: #fef3c7; color: #92400e; }
+    .inline-item-label.history { background: #f0f0e8; color: #666; }
+    .inline-item-meta { font-size: 10px; color: #999; }
+    .inline-item-prompt { font-size: 13px; color: #1a1a1a; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .inline-item-prompt mark { background: #fef08a; padding: 0 2px; border-radius: 2px; }
+    .inline-item-prompt .placeholder { background: #e0f0ff; color: #0066cc; padding: 0 3px; border-radius: 2px; font-size: 12px; }
+    .use-btn { padding: 6px 14px; background: #c96442; border: none; border-radius: 5px; cursor: pointer; font-size: 11px; color: #fff; flex-shrink: 0; }
+    .use-btn:hover { background: #b85a3a; }
+    
+    .input-wrap { position: relative; }
+    .ghost-text { position: absolute; top: 0; left: 0; right: 0; padding: 14px 18px; font-size: 15px; color: #ccc; pointer-events: none; white-space: nowrap; overflow: hidden; border-radius: 24px; }
+    .chat-input { width: 100%; padding: 14px 18px; font-size: 15px; border: 1px solid #e0e0d8; border-radius: 24px; background: #fafaf8; outline: none; }
+    .chat-input:focus { border-color: #c96442; background: #fff; }
+    .input-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding: 0 8px; }
+    .input-hints { font-size: 11px; color: #999; }
+    .send-btn { padding: 6px 16px; background: #1a1a1a; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    
+    .saved-panel { position: fixed; top: 0; right: -420px; width: 420px; height: 100vh; background: #fff; border-left: 1px solid #e0e0d8; box-shadow: -4px 0 20px rgba(0,0,0,0.1); z-index: 100; transition: right 0.3s; display: flex; flex-direction: column; }
+    .saved-panel.show { right: 0; }
+    .saved-panel-header { padding: 16px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+    .saved-panel-title { font-size: 16px; font-weight: 500; color: #1a1a1a; }
+    .saved-panel-close { background: none; border: none; cursor: pointer; font-size: 20px; color: #888; }
+    .saved-panel-search { padding: 12px 20px; border-bottom: 1px solid #eee; }
+    .saved-search-input { width: 100%; padding: 10px 14px; border: 1px solid #e0e0d8; border-radius: 8px; font-size: 14px; outline: none; }
+    .saved-search-input:focus { border-color: #c96442; }
+    .saved-panel-filters { padding: 12px 20px; border-bottom: 1px solid #eee; display: flex; gap: 6px; flex-wrap: wrap; }
+    .saved-panel-content { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    
+    .saved-item { background: #fafaf8; border: 1px solid #e8e8e0; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; cursor: pointer; }
+    .saved-item:hover { border-color: #ccc; }
+    .saved-item-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .saved-item-tag { font-size: 10px; padding: 3px 8px; border-radius: 4px; }
+    .saved-item-source { font-size: 11px; color: #999; }
+    .saved-item-date { font-size: 11px; color: #999; margin-left: auto; }
+    .saved-item-prompt { font-size: 14px; color: #1a1a1a; line-height: 1.4; margin-bottom: 10px; }
+    .saved-item-response { font-size: 13px; color: #666; line-height: 1.4; padding: 10px 12px; background: #fff; border-radius: 6px; border-left: 3px solid #e0e0d8; }
+    
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.2); z-index: 99; }
+    .overlay.show { display: block; }
+    
+    .notification { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 20px; background: #1a1a1a; color: #fff; border-radius: 8px; font-size: 14px; z-index: 200; }
+    .notification.show { display: block; }
+    
+    .info-tooltip { cursor: help; color: #aaa; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <div class="logo">Claude</div>
+      
+      <div class="sidebar-actions">
+        <button class="sidebar-btn" onclick="startNewChat()"><span class="sidebar-btn-icon">+</span> New chat</button>
+        <button class="sidebar-btn" onclick="focusSearch()"><span class="sidebar-btn-icon">⌕</span> Search</button>
+      </div>
+      
+      <div class="sidebar-nav">
+        <div class="nav-item active"><span class="nav-icon">💬</span> Chats</div>
+        <div class="nav-item" onclick="openSavedPanel()"><span class="nav-icon">⭐</span> Saved Prompts</div>
+        <div class="nav-item"><span class="nav-icon">📁</span> Projects</div>
+      </div>
+      
+      <div class="filter-section">
+        <div class="filter-label">Time</div>
+        <div class="filter-row">
+          <button class="filter-btn active" id="timeAll" onclick="setTimeFilter('all')">All</button>
+          <button class="filter-btn" id="timeToday" onclick="setTimeFilter('today')">Today</button>
+          <button class="filter-btn" id="timeWeek" onclick="setTimeFilter('week')">Past Week</button>
+          <button class="filter-btn" id="timeMonth" onclick="setTimeFilter('month')">Past Month</button>
+          <button class="filter-btn" id="timeOlder" onclick="setTimeFilter('older')">Older</button>
+        </div>
+        <div class="filter-label" style="margin-top:8px;">Category <span class="info-tooltip" title="Claude automatically categorizes conversations based on content. Click any tag to change it.">ⓘ</span></div>
+        <div class="filter-row">
+          <button class="filter-btn active" id="catAll" onclick="setCategoryFilter('all')">All</button>
+          <button class="filter-btn" id="catCooking" onclick="setCategoryFilter('cooking')">🍳</button>
+          <button class="filter-btn" id="catTravel" onclick="setCategoryFilter('travel')">✈️</button>
+          <button class="filter-btn" id="catWriting" onclick="setCategoryFilter('writing')">✍️</button>
+          <button class="filter-btn" id="catCoding" onclick="setCategoryFilter('coding')">💻</button>
+        </div>
+      </div>
+      
+      <div class="sidebar-scroll">
+        <div class="sidebar-section"><div class="section-header">Starred</div><div id="starredList"></div></div>
+        <div class="sidebar-section"><div class="section-header">Recents</div><div id="recentsList"></div></div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="chat-header" id="chatHeader"><div class="chat-header-title" id="chatTitle"></div></div>
+      
+      <div class="messages-area">
+        <div class="messages-blur" id="messagesBlur"></div>
+        <div class="empty-state" id="emptyState">
+          <div class="empty-logo">C</div>
+          <div class="empty-title">What can I help you with?</div>
+          <div class="empty-subtitle">Start typing to see similar prompts from your history</div>
+          <div class="discovery-section">
+            <div class="discovery-header"><span>💡</span> Prompts you might want to reuse</div>
+            <div class="discovery-cards" id="discoveryCards"></div>
+          </div>
+        </div>
+        <div class="messages-container" id="messagesContainer"></div>
+      </div>
+      
+      <div class="input-area">
+        <div class="inline-suggestions" id="inlineSuggestions">
+          <div class="inline-header">
+            <span class="inline-header-text"><strong>Similar prompts from your history</strong></span>
+            <span class="inline-hint">Tab to use · Esc to dismiss</span>
+          </div>
+          <div class="inline-list" id="inlineSuggestionsList"></div>
+        </div>
+        <div class="input-wrap">
+          <div class="ghost-text" id="ghostText"></div>
+          <input type="text" class="chat-input" id="chatInput" placeholder="Message Claude..." oninput="handleInputChange()" onkeydown="handleInputKeydown(event)">
+        </div>
+        <div class="input-footer">
+          <span class="input-hints">↑↓ navigate · Tab to use · Enter to send</span>
+          <button class="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" onclick="closePanels()"></div>
+  <div class="saved-panel" id="savedPanel">
+    <div class="saved-panel-header">
+      <div class="saved-panel-title">⭐ Saved Prompts</div>
+      <button class="saved-panel-close" onclick="closeSavedPanel()">×</button>
+    </div>
+    <div class="saved-panel-search"><input type="text" class="saved-search-input" id="savedSearch" placeholder="Search saved prompts..." oninput="renderSavedPanel()"></div>
+    <div class="saved-panel-filters">
+      <button class="filter-btn active" id="savedAll" onclick="setSavedFilter('all')">All</button>
+      <button class="filter-btn" id="savedCooking" onclick="setSavedFilter('cooking')">🍳</button>
+      <button class="filter-btn" id="savedTravel" onclick="setSavedFilter('travel')">✈️</button>
+      <button class="filter-btn" id="savedWriting" onclick="setSavedFilter('writing')">✍️</button>
+      <button class="filter-btn" id="savedCoding" onclick="setSavedFilter('coding')">💻</button>
+    </div>
+    <div class="saved-panel-content" id="savedPanelContent"></div>
+  </div>
+
+  <div class="tag-dropdown" id="tagDropdown">
+    <div class="tag-dropdown-header">Change category</div>
+    <div class="tag-option" onclick="changeTag('cooking')">🍳 Cooking</div>
+    <div class="tag-option" onclick="changeTag('travel')">✈️ Travel</div>
+    <div class="tag-option" onclick="changeTag('writing')">✍️ Writing</div>
+    <div class="tag-option" onclick="changeTag('coding')">💻 Coding</div>
+    <div class="tag-option" onclick="changeTag('shopping')">🛍️ Shopping</div>
+    <div class="tag-option create-new" onclick="openCreateTagModal()">+ Create new category</div>
+  </div>
+
+  <div class="create-tag-modal" id="createTagModal">
+    <div class="create-tag-title">Create new category</div>
+    <input type="text" class="create-tag-input" id="newTagName" placeholder="Category name...">
+    <div style="font-size:12px;color:#888;margin-bottom:8px;">Choose an emoji:</div>
+    <div class="create-tag-emoji">
+      <span class="emoji-option" onclick="selectEmoji('🏠')">🏠</span>
+      <span class="emoji-option" onclick="selectEmoji('💰')">💰</span>
+      <span class="emoji-option" onclick="selectEmoji('🎮')">🎮</span>
+      <span class="emoji-option" onclick="selectEmoji('🎨')">🎨</span>
+      <span class="emoji-option" onclick="selectEmoji('🏃')">🏃</span>
+      <span class="emoji-option" onclick="selectEmoji('📖')">📖</span>
+      <span class="emoji-option" onclick="selectEmoji('🎵')">🎵</span>
+      <span class="emoji-option" onclick="selectEmoji('🌱')">🌱</span>
+    </div>
+    <div class="create-tag-actions">
+      <button class="create-tag-btn cancel" onclick="closeCreateTagModal()">Cancel</button>
+      <button class="create-tag-btn create" onclick="createNewTag()">Create</button>
+    </div>
+  </div>
+
+  <div class="notification" id="notification"></div>
+
+  <!-- Onboarding Overlay -->
+  <div class="onboarding-overlay" id="onboardingOverlay">
+    <div class="onboarding-modal">
+      <div class="onboarding-header">
+        <span class="onboarding-step-indicator" id="stepIndicator">1 of 5</span>
+        <button class="onboarding-skip" onclick="endOnboarding()">Skip tour</button>
+      </div>
+      <div class="onboarding-content" id="onboardingContent">
+        <div class="onboarding-icon" id="onboardingIcon">👋</div>
+        <h3 class="onboarding-title" id="onboardingTitle">Welcome!</h3>
+        <p class="onboarding-text" id="onboardingText">This prototype shows a new way to find and reuse your previous prompts in Claude. Let's take a quick tour!</p>
+      </div>
+      <div class="onboarding-footer">
+        <button class="onboarding-btn secondary" id="prevBtn" onclick="prevStep()" style="visibility:hidden;">Back</button>
+        <button class="onboarding-btn primary" id="nextBtn" onclick="nextStep()">Start Tour →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlight box for tour -->
+  <div class="highlight-box" id="highlightBox"></div>
+
+  <!-- Floating help button -->
+  <button class="help-btn" id="helpBtn" onclick="startOnboarding()">?</button>
+
+  <style>
+    .onboarding-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:300; align-items:center; justify-content:center; }
+    .onboarding-overlay.show { display:flex; }
+    .onboarding-modal { background:#fff; border-radius:16px; width:90%; max-width:400px; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+    .onboarding-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .onboarding-step-indicator { font-size:12px; color:#888; background:#f0f0e8; padding:4px 10px; border-radius:12px; }
+    .onboarding-skip { background:none; border:none; color:#888; font-size:13px; cursor:pointer; }
+    .onboarding-skip:hover { color:#333; }
+    .onboarding-content { text-align:center; padding:16px 0; }
+    .onboarding-icon { font-size:48px; margin-bottom:12px; }
+    .onboarding-title { font-size:20px; font-weight:600; color:#1a1a1a; margin-bottom:8px; }
+    .onboarding-text { font-size:15px; color:#555; line-height:1.5; }
+    .onboarding-footer { display:flex; justify-content:space-between; margin-top:20px; }
+    .onboarding-btn { padding:10px 20px; border-radius:8px; font-size:14px; cursor:pointer; }
+    .onboarding-btn.secondary { background:#fff; border:1px solid #ddd; color:#666; }
+    .onboarding-btn.primary { background:#c96442; border:none; color:#fff; }
+    .onboarding-btn.primary:hover { background:#b85a3a; }
+    
+    .highlight-box { display:none; position:fixed; z-index:298; border:3px solid #c96442; border-radius:8px; pointer-events:none; box-shadow:0 0 0 9999px rgba(0,0,0,0.4); transition: all 0.3s ease; }
+    .highlight-box.show { display:block; }
+    
+    .help-btn { position:fixed; bottom:24px; right:24px; width:48px; height:48px; border-radius:50%; background:#c96442; color:#fff; border:none; font-size:20px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.2); z-index:250; transition: transform 0.2s; }
+    .help-btn:hover { background:#b85a3a; transform:scale(1.1); }
+  </style>
+
+  <script>
+    const onboardingSteps = [
+      { icon:'👋', title:'Welcome!', text:'This prototype shows a new way to find and reuse your previous prompts in Claude. Take a quick 30-second tour!', highlight:null },
+      { icon:'⌨️', title:'1. Inline Suggestions', text:'Start typing and similar prompts appear automatically. Try typing "trip" or "meal" after this tour!', highlight:'chatInput' },
+      { icon:'⭐', title:'2. Saved Prompts', text:'Click "Saved Prompts" in the sidebar to browse all your saved prompts with search and filters.', highlight:'savedNav' },
+      { icon:'🏷️', title:'3. Smart Filters', text:'Filter conversations by time (Today, Past Week) or category (🍳 Cooking, ✈️ Travel). Click any tag to change it!', highlight:'filters' },
+      { icon:'💡', title:'4. Discovery Cards', text:'The home screen shows prompts you might want to reuse — templates with [placeholders] you can fill in.', highlight:'discovery' },
+      { icon:'🎉', title:'Ready to Explore!', text:'Now try it yourself! Type in the input, click around, and see how it works. Click ? anytime to restart this tour.', highlight:null }
+    ];
+
+    let currentStep = 0;
+
+    function startOnboarding() {
+      currentStep = 0;
+      document.getElementById('onboardingOverlay').classList.add('show');
+      closeSavedPanel();
+      startNewChat();
+      updateOnboardingStep();
+    }
+
+    function endOnboarding() {
+      document.getElementById('onboardingOverlay').classList.remove('show');
+      document.getElementById('highlightBox').classList.remove('show');
+    }
+
+    function nextStep() {
+      if (currentStep < onboardingSteps.length - 1) {
+        currentStep++;
+        updateOnboardingStep();
+      } else {
+        endOnboarding();
+        document.getElementById('chatInput').focus();
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) {
+        currentStep--;
+        updateOnboardingStep();
+      }
+    }
+
+    function updateOnboardingStep() {
+      const step = onboardingSteps[currentStep];
+      document.getElementById('stepIndicator').textContent = `${currentStep + 1} of ${onboardingSteps.length}`;
+      document.getElementById('onboardingIcon').textContent = step.icon;
+      document.getElementById('onboardingTitle').textContent = step.title;
+      document.getElementById('onboardingText').textContent = step.text;
+      
+      document.getElementById('prevBtn').style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+      document.getElementById('nextBtn').textContent = currentStep === onboardingSteps.length - 1 ? 'Start Exploring! 🚀' : 'Next →';
+      
+      const box = document.getElementById('highlightBox');
+      if (step.highlight) {
+        let el;
+        if (step.highlight === 'chatInput') el = document.querySelector('.input-area');
+        else if (step.highlight === 'savedNav') el = document.querySelectorAll('.nav-item')[1];
+        else if (step.highlight === 'filters') el = document.querySelector('.filter-section');
+        else if (step.highlight === 'discovery') el = document.getElementById('discoveryCards');
+        
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          box.style.top = (rect.top - 6) + 'px';
+          box.style.left = (rect.left - 6) + 'px';
+          box.style.width = (rect.width + 12) + 'px';
+          box.style.height = (rect.height + 12) + 'px';
+          box.classList.add('show');
+        }
+      } else {
+        box.classList.remove('show');
+      }
+    }
+
+    // Auto-start onboarding on first visit (or always for demo)
+    setTimeout(startOnboarding, 600);
+  </script>
+
+  <script>
+    const allPrompts = [
+      { id: 1, text: 'Give me a weekly meal prep plan for a family of 4, budget-friendly, under 30 min prep each', label: 'Meal Planning', tags: ['cooking'], source: 'Weekly meal prep', date: 'Today', daysAgo: 0, saved: true, starred: true, response: 'Here\'s your weekly meal prep plan:\n\nMonday: Sheet pan chicken fajitas\nTuesday: Pasta with meat sauce\nWednesday: Leftover pasta + salad\nThursday: Slow cooker pulled pork\nFriday: Pulled pork tacos' },
+      { id: 2, text: 'Convert this recipe to be gluten-free and dairy-free while keeping it tasty', label: 'Recipe Adapt', tags: ['cooking'], source: 'Recipe conversion', date: 'Yesterday', daysAgo: 1, saved: true, starred: false, response: 'I\'ll help you adapt this recipe:\n\n• Flour → gluten-free blend\n• Butter → coconut oil\n• Milk → oat milk\n• Cheese → nutritional yeast' },
+      { id: 3, text: 'Create a detailed 3-day itinerary for [city] with a mix of tourist spots and local favorites', label: 'Trip Itinerary', tags: ['travel'], source: 'Trip planning', date: 'Today', daysAgo: 0, saved: true, starred: true, response: 'Day 1 - Iconic Sites:\n• Morning: Major landmark - arrive by 8am\n• Lunch: Local neighborhood\n• Afternoon: Museum\n• Evening: Sunset viewpoint' },
+      { id: 4, text: 'What should I pack for a 10-day trip to [destination] in [season]?', label: 'Packing List', tags: ['travel'], source: 'Packing help', date: 'Mar 15', daysAgo: 10, saved: true, starred: false, response: '👕 Clothing: 4 tops, 2 bottoms, 1 jacket\n🧴 Toiletries: Travel-size essentials\n📱 Tech: Universal adapter, portable charger' },
+      { id: 5, text: 'Help me write a thank you note that sounds genuine, not generic', label: 'Thank You Note', tags: ['writing'], source: 'Thank you notes', date: 'Today', daysAgo: 0, saved: true, starred: false, response: 'Framework:\n1. Specific acknowledgment\n2. Impact statement\n3. Personal touch\n4. Forward-looking' },
+      { id: 6, text: 'Explain this code to me like I\'m a beginner, step by step', label: 'Code Explain', tags: ['coding'], source: 'Learning to code', date: 'Yesterday', daysAgo: 1, saved: true, starred: false, response: 'Let me break this down:\n\n1. Variable creation\n2. Assignment\n3. List notation' },
+      { id: 7, text: 'Suggest thoughtful gift ideas for [person] who likes [interests] under $[budget]', label: 'Gift Ideas', tags: ['shopping'], source: 'Gift planning', date: 'Feb 10', daysAgo: 43, saved: true, starred: false, response: '🎁 Under $25: Specific items\n🎁 Under $50: Higher quality versions' },
+      { id: 101, text: 'What wine pairs well with salmon?', label: 'Wine Pairing', tags: ['cooking'], source: 'Dinner planning', date: 'Today', daysAgo: 0, saved: false, starred: false, response: 'Pinot Noir, Chardonnay, or Rosé' },
+      { id: 102, text: 'What are the best neighborhoods to stay in Tokyo?', label: 'Neighborhoods', tags: ['travel'], source: 'Tokyo trip', date: 'Yesterday', daysAgo: 1, saved: false, starred: false, response: 'Shinjuku, Shibuya, or Asakusa' },
+      { id: 103, text: 'How do I make crispy roasted potatoes?', label: 'Cooking Tips', tags: ['cooking'], source: 'Side dishes', date: 'Mar 18', daysAgo: 7, saved: false, starred: false, response: 'Parboil first, rough up edges, high heat with oil' },
+      { id: 104, text: 'Best restaurants in Barcelona?', label: 'Restaurant Recs', tags: ['travel'], source: 'Barcelona trip', date: 'Mar 10', daysAgo: 15, saved: false, starred: false, response: 'La Boqueria for tapas, Can Culleretes for traditional' },
+      { id: 105, text: 'How to fix a Python ImportError?', label: 'Debug Help', tags: ['coding'], source: 'Python debugging', date: 'Mar 20', daysAgo: 5, saved: false, starred: false, response: 'Check your virtual environment and pip install path' },
+    ];
+
+    const conversations = [
+      { id: 1, title: 'Weekly meal prep ideas', preview: 'Give me a weekly meal prep plan...', tags: ['cooking'], date: 'Today', daysAgo: 0, starred: true },
+      { id: 2, title: 'Tokyo trip planning', preview: 'Create a detailed 3-day itinerary...', tags: ['travel'], date: 'Today', daysAgo: 0, starred: true },
+      { id: 3, title: 'Recipe substitutions', preview: 'Convert this recipe to be gluten-free...', tags: ['cooking'], date: 'Yesterday', daysAgo: 1, starred: false },
+      { id: 4, title: 'Dinner wine pairing', preview: 'What wine pairs well with salmon?', tags: ['cooking'], date: 'Today', daysAgo: 0, starred: false },
+      { id: 5, title: 'Thank you note help', preview: 'Help me write a thank you note...', tags: ['writing'], date: 'Today', daysAgo: 0, starred: false },
+      { id: 6, title: 'Tokyo neighborhoods', preview: 'What are the best neighborhoods...', tags: ['travel'], date: 'Yesterday', daysAgo: 1, starred: false },
+      { id: 7, title: 'Birthday message ideas', preview: 'Help me write a birthday message...', tags: ['writing'], date: 'Mar 22', daysAgo: 3, starred: false },
+      { id: 8, title: 'Packing for Europe', preview: 'What should I pack for a 10-day trip...', tags: ['travel'], date: 'Mar 15', daysAgo: 10, starred: false },
+      { id: 9, title: 'Gift ideas for dad', preview: 'Suggest thoughtful gift ideas...', tags: ['shopping'], date: 'Feb 10', daysAgo: 43, starred: false },
+      { id: 10, title: 'Learning Python basics', preview: 'Explain this code to me...', tags: ['coding'], date: 'Yesterday', daysAgo: 1, starred: false },
+      { id: 11, title: 'Crispy roasted potatoes', preview: 'How do I make crispy roasted potatoes?', tags: ['cooking'], date: 'Mar 18', daysAgo: 7, starred: false },
+      { id: 12, title: 'Barcelona restaurants', preview: 'Best restaurants in Barcelona?', tags: ['travel'], date: 'Mar 10', daysAgo: 15, starred: false },
+      { id: 13, title: 'Python ImportError fix', preview: 'How to fix a Python ImportError?', tags: ['coding'], date: 'Mar 20', daysAgo: 5, starred: false },
+      { id: 14, title: 'Vegetarian dinner party', preview: 'Menu ideas for vegetarian guests...', tags: ['cooking'], date: 'Mar 12', daysAgo: 13, starred: false },
+      { id: 15, title: 'Rome vs Florence', preview: 'Which city is better for 3 days?', tags: ['travel'], date: 'Mar 8', daysAgo: 17, starred: false },
+      { id: 16, title: 'JavaScript async/await', preview: 'Explain async/await with examples...', tags: ['coding'], date: 'Mar 5', daysAgo: 20, starred: false },
+      { id: 17, title: 'Homemade pasta tips', preview: 'Tips for making fresh pasta...', tags: ['cooking'], date: 'Feb 28', daysAgo: 25, starred: false },
+      { id: 18, title: 'Budget travel Europe', preview: 'How to travel Europe on $50/day?', tags: ['travel'], date: 'Feb 20', daysAgo: 33, starred: false },
+      { id: 19, title: 'React hooks explained', preview: 'When to use useState vs useEffect?', tags: ['coding'], date: 'Feb 15', daysAgo: 38, starred: false },
+      { id: 20, title: 'Slow cooker recipes', preview: 'Easy dump-and-go slow cooker meals...', tags: ['cooking'], date: 'Feb 5', daysAgo: 48, starred: false },
+      { id: 21, title: 'Japan rail pass worth it?', preview: 'Should I get the JR Pass for 2 weeks?', tags: ['travel'], date: 'Jan 25', daysAgo: 59, starred: false },
+      { id: 22, title: 'CSS flexbox vs grid', preview: 'When should I use flexbox vs grid?', tags: ['coding'], date: 'Jan 20', daysAgo: 64, starred: false },
+      { id: 23, title: 'Instant pot vs slow cooker', preview: 'Which appliance is more versatile?', tags: ['cooking'], date: 'Jan 15', daysAgo: 69, starred: false },
+      { id: 24, title: 'Solo travel safety tips', preview: 'Safety tips for solo female traveler...', tags: ['travel'], date: 'Jan 10', daysAgo: 74, starred: false },
+    ];
+
+    let selectedEmoji = '🏠', timeFilter = 'all', categoryFilter = 'all', savedFilter = 'all', selectedIdx = 0, currentSuggestions = [], editingChatId = null;
+
+    function showNotification(msg) { const n = document.getElementById('notification'); n.textContent = msg; n.classList.add('show'); setTimeout(() => n.classList.remove('show'), 2000); }
+    function formatPlaceholders(t) { return t.replace(/\[([^\]]+)\]/g, '<span class="placeholder">[$1]</span>'); }
+    function highlightMatch(t, q) { if (!q) return formatPlaceholders(t); return formatPlaceholders(t.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>')); }
+    function truncate(t, l) { return t.length > l ? t.substring(0, l) + '...' : t; }
+
+    function setTimeFilter(t) { timeFilter = t; document.querySelectorAll('[id^="time"]').forEach(b => b.classList.toggle('active', b.id === 'time' + t.charAt(0).toUpperCase() + t.slice(1) || (b.id === 'timeAll' && t === 'all'))); renderChats(); }
+    function setCategoryFilter(c) { categoryFilter = c; document.querySelectorAll('[id^="cat"]').forEach(b => b.classList.toggle('active', b.id === 'cat' + c.charAt(0).toUpperCase() + c.slice(1) || (b.id === 'catAll' && c === 'all'))); renderChats(); }
+    function setSavedFilter(f) { savedFilter = f; document.querySelectorAll('.saved-panel-filters .filter-btn').forEach(b => b.classList.toggle('active', b.id === 'saved' + f.charAt(0).toUpperCase() + f.slice(1) || (b.id === 'savedAll' && f === 'all'))); renderSavedPanel(); }
+
+    function renderChats() {
+      let all = [...conversations];
+      if (timeFilter === 'today') all = all.filter(c => c.daysAgo === 0);
+      else if (timeFilter === 'week') all = all.filter(c => c.daysAgo <= 7);
+      else if (timeFilter === 'month') all = all.filter(c => c.daysAgo <= 30);
+      else if (timeFilter === 'older') all = all.filter(c => c.daysAgo > 30);
+      if (categoryFilter !== 'all') all = all.filter(c => c.tags.includes(categoryFilter));
+      const starred = all.filter(c => c.starred), recents = all.filter(c => !c.starred);
+      document.getElementById('starredList').innerHTML = starred.map(renderChatItem).join('') || '<div style="padding:8px 14px;color:#999;font-size:13px;">No starred chats</div>';
+      document.getElementById('recentsList').innerHTML = recents.map(renderChatItem).join('') || '<div style="padding:8px 14px;color:#999;font-size:13px;">No chats found</div>';
+    }
+
+    function renderChatItem(c) {
+      const e = {cooking:'🍳',travel:'✈️',writing:'✍️',coding:'💻',shopping:'🛍️'}[c.tags[0]] || '';
+      return `<div class="chat-item" onclick="selectChat(${c.id})"><div class="chat-item-header"><span class="chat-item-title">${c.title}</span><span class="chat-item-tag ${c.tags[0]}" onclick="event.stopPropagation();openTagDropdown(${c.id},this)">${e}</span></div><div class="chat-item-preview">${c.preview}</div><div class="chat-item-date">${c.date}</div></div>`;
+    }
+
+    function openTagDropdown(id, el) { editingChatId = id; const d = document.getElementById('tagDropdown'), r = el.getBoundingClientRect(); d.style.top = (r.bottom + 4) + 'px'; d.style.left = Math.min(r.left, window.innerWidth - 180) + 'px'; d.classList.add('show'); }
+    function changeTag(t) { const c = conversations.find(x => x.id === editingChatId); if (c) c.tags = [t]; document.getElementById('tagDropdown').classList.remove('show'); showNotification('✓ Category updated'); renderChats(); }
+    function openCreateTagModal() { document.getElementById('tagDropdown').classList.remove('show'); document.getElementById('createTagModal').classList.add('show'); document.getElementById('overlay').classList.add('show'); document.getElementById('newTagName').focus(); }
+    function closeCreateTagModal() { document.getElementById('createTagModal').classList.remove('show'); document.getElementById('overlay').classList.remove('show'); document.getElementById('newTagName').value = ''; }
+    function selectEmoji(e) { selectedEmoji = e; document.querySelectorAll('.emoji-option').forEach(o => o.classList.toggle('selected', o.textContent === e)); }
+    function createNewTag() { const n = document.getElementById('newTagName').value.trim(); if (!n) { showNotification('Please enter a name'); return; } const c = conversations.find(x => x.id === editingChatId); if (c) c.tags = [n.toLowerCase()]; showNotification(`✓ Created "${selectedEmoji} ${n}"`); closeCreateTagModal(); renderChats(); }
+    document.addEventListener('click', e => { if (!e.target.closest('.chat-item-tag') && !e.target.closest('.tag-dropdown')) document.getElementById('tagDropdown').classList.remove('show'); });
+
+    function selectChat(id) {
+      const c = conversations.find(x => x.id === id), p = allPrompts.find(x => c.preview.includes(x.text.substring(0, 15)));
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('messagesContainer').classList.add('show');
+      document.getElementById('chatHeader').classList.add('show');
+      document.getElementById('chatTitle').textContent = c.title;
+      document.getElementById('messagesContainer').innerHTML = `<div class="message user"><div class="message-bubble">${formatPlaceholders(p?.text || c.preview)}<button class="save-prompt-btn" onclick="event.stopPropagation();savePrompt(${p?.id||0})">⭐ Save</button></div></div><div class="message assistant"><div class="message-bubble">${p?.response?.replace(/\n/g,'<br>') || '...'}</div></div>`;
+    }
+
+    function startNewChat() { document.getElementById('emptyState').style.display = 'flex'; document.getElementById('messagesContainer').classList.remove('show'); document.getElementById('chatHeader').classList.remove('show'); document.getElementById('chatInput').value = ''; document.getElementById('ghostText').textContent = ''; renderDiscoveryCards(); }
+    function renderDiscoveryCards() { document.getElementById('discoveryCards').innerHTML = allPrompts.filter(p => p.saved && p.text.includes('[')).slice(0, 3).map(p => `<div class="discovery-card" onclick="useSuggestion(${p.id})"><div class="discovery-card-header"><span class="discovery-card-tag ${p.tags[0]}">${p.label}</span><span class="discovery-card-source">${p.source} · ${p.date}</span></div><div class="discovery-card-prompt">${formatPlaceholders(p.text)}</div><div class="discovery-card-response">${truncate(p.response, 100)}</div></div>`).join(''); }
+
+    function handleInputChange() {
+      const input = document.getElementById('chatInput').value.toLowerCase().trim(), sEl = document.getElementById('inlineSuggestions'), gEl = document.getElementById('ghostText'), bEl = document.getElementById('messagesBlur');
+      if (input.length < 2) { sEl.classList.remove('show'); bEl.classList.remove('show'); gEl.textContent = ''; currentSuggestions = []; return; }
+      currentSuggestions = allPrompts.filter(p => p.text.toLowerCase().includes(input) || p.label.toLowerCase().includes(input) || p.tags.some(t => t.includes(input))).sort((a, b) => (b.saved - a.saved) || (a.daysAgo - b.daysAgo)).slice(0, 3);
+      if (!currentSuggestions.length) { sEl.classList.remove('show'); bEl.classList.remove('show'); gEl.textContent = ''; return; }
+      selectedIdx = 0; const top = currentSuggestions[0], iv = document.getElementById('chatInput').value;
+      gEl.textContent = top.text.toLowerCase().startsWith(input) ? iv + top.text.substring(iv.length) : '';
+      sEl.classList.add('show'); bEl.classList.add('show'); renderInlineSuggestions(input);
+    }
+
+    function renderInlineSuggestions(q) { document.getElementById('inlineSuggestionsList').innerHTML = currentSuggestions.map((p, i) => `<div class="inline-item ${i === selectedIdx ? 'selected' : ''}" onclick="useSuggestion(${p.id})"><div class="inline-item-content"><div class="inline-item-top"><span class="inline-item-label ${p.saved ? 'saved' : 'history'}">${p.saved ? '⭐' : '📝'} ${p.label}</span><span class="inline-item-meta">${p.source} · ${p.date}</span></div><div class="inline-item-prompt">${highlightMatch(p.text, q)}</div></div><button class="use-btn" onclick="event.stopPropagation();useSuggestion(${p.id})">Use</button></div>`).join(''); }
+
+    function handleInputKeydown(e) {
+      if (!currentSuggestions.length) { if (e.key === 'Enter') sendMessage(); return; }
+      if (e.key === 'Tab') { e.preventDefault(); useSuggestion(currentSuggestions[selectedIdx].id); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); selectedIdx = Math.min(selectedIdx + 1, currentSuggestions.length - 1); renderInlineSuggestions(document.getElementById('chatInput').value); updateGhost(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); selectedIdx = Math.max(selectedIdx - 1, 0); renderInlineSuggestions(document.getElementById('chatInput').value); updateGhost(); }
+      else if (e.key === 'Escape') { document.getElementById('inlineSuggestions').classList.remove('show'); document.getElementById('messagesBlur').classList.remove('show'); document.getElementById('ghostText').textContent = ''; currentSuggestions = []; }
+      else if (e.key === 'Enter') sendMessage();
+    }
+
+    function updateGhost() { const g = document.getElementById('ghostText'), v = document.getElementById('chatInput').value, s = currentSuggestions[selectedIdx]; g.textContent = s && s.text.toLowerCase().startsWith(v.toLowerCase()) ? v + s.text.substring(v.length) : ''; }
+
+    function useSuggestion(id) {
+      const p = allPrompts.find(x => x.id === id), input = document.getElementById('chatInput');
+      input.value = p.text; document.getElementById('inlineSuggestions').classList.remove('show'); document.getElementById('messagesBlur').classList.remove('show'); document.getElementById('ghostText').textContent = ''; input.focus();
+      const m = p.text.match(/\[([^\]]+)\]/);
+      if (m) { const s = p.text.indexOf(m[0]), e = s + m[0].length; setTimeout(() => input.setSelectionRange(s, e), 10); showNotification('✓ Prompt loaded — edit the highlighted text'); }
+      else showNotification('✓ Prompt loaded — edit or send');
+    }
+
+    function focusSearch() { document.getElementById('chatInput').focus(); showNotification('Type to search your prompts...'); }
+    function sendMessage() { const v = document.getElementById('chatInput').value.trim(); if (!v) return; showNotification('Message sent'); document.getElementById('chatInput').value = ''; document.getElementById('ghostText').textContent = ''; document.getElementById('inlineSuggestions').classList.remove('show'); document.getElementById('messagesBlur').classList.remove('show'); }
+    function savePrompt(id) { if (id) { const p = allPrompts.find(x => x.id === id); if (p) p.saved = true; } showNotification('⭐ Added to Saved Prompts'); }
+
+    function openSavedPanel() { document.getElementById('savedPanel').classList.add('show'); document.getElementById('overlay').classList.add('show'); renderSavedPanel(); }
+    function closeSavedPanel() { document.getElementById('savedPanel').classList.remove('show'); document.getElementById('overlay').classList.remove('show'); }
+    function closePanels() { closeSavedPanel(); closeCreateTagModal(); }
+
+    function renderSavedPanel() {
+      let items = allPrompts.filter(p => p.saved); const q = document.getElementById('savedSearch').value.toLowerCase();
+      if (q) items = items.filter(p => p.text.toLowerCase().includes(q) || p.label.toLowerCase().includes(q));
+      if (savedFilter !== 'all') items = items.filter(p => p.tags.includes(savedFilter));
+      document.getElementById('savedPanelContent').innerHTML = items.map(p => `<div class="saved-item" onclick="useSuggestion(${p.id});closeSavedPanel()"><div class="saved-item-header"><span class="saved-item-tag ${p.tags[0]}">${p.label}</span><span class="saved-item-source">${p.source}</span><span class="saved-item-date">${p.date}</span></div><div class="saved-item-prompt">${formatPlaceholders(p.text)}</div><div class="saved-item-response">${truncate(p.response, 120)}</div></div>`).join('') || '<div style="text-align:center;color:#999;padding:40px;">No saved prompts found</div>';
+    }
+
+    renderChats(); renderDiscoveryCards();
+  </script>
+</body>
+</html>
